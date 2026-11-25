@@ -40,7 +40,7 @@ const key = (k) => doc.dispatchEvent(new w.KeyboardEvent("keydown", { key: k, bu
 
 try { w.eval(js); } catch (e) { failures++; console.log("FAIL 脚本抛异常", e); }
 
-ok(qa(".pk").length === 34, "34 行", qa(".pk").length);
+ok(qa(".pk").length === 39, "39 行", qa(".pk").length);
 ok(qa(".pk-thumb img").length >= 28, "缩略图 ≥28", qa(".pk-thumb img").length);
 ok(cur() !== undefined, "有选中行", cur());
 ok(search().get("pack") === cur(), "URL 带 pack", w.location.search);
@@ -85,7 +85,7 @@ input.dispatchEvent(new w.Event("input", { bubbles: true }));
 
 /* 重置 */
 q("#pk-reset").dispatchEvent(new w.MouseEvent("click", { bubbles: true }));
-ok(visible().length === 34, "重置回 34 行", visible().length);
+ok(visible().length === 39, "重置回 39 行", visible().length);
 
 /* 宽度 */
 qe: {
@@ -110,9 +110,9 @@ sel2.dispatchEvent(new w.Event("change", { bubbles: true }));
 ok(q("#pv").getAttribute("src").endsWith("#" + opts[2]), "段驱动 iframe 锚点", q("#pv").getAttribute("src"));
 
 /* 无预览的包:段禁用 + 空态 */
-q('.pk[data-id="references"] .pk-a').dispatchEvent(new w.MouseEvent("click", { bubbles: true, cancelable: true }));
+q('.pk[data-preview=""] .pk-a').dispatchEvent(new w.MouseEvent("click", { bubbles: true, cancelable: true }));
 ok(q("#sect").disabled === true, "无预览包段控件禁用");
-ok(q("#pv-empty").hidden === false, "显示「没有预览页」提示");
+ok(q("#pv-empty").hidden === false && q("#pv").hidden === true && q("#fit").hidden === true, "隐藏空 iframe/fit 并显示空态提示");
 
 /* 对话框:先把焦点从搜索框挪开(打字时不抢键是对的),再 Enter 打开、Esc 关 */
 key("Escape");            // 搜索框里按 Esc:清空 + 失焦

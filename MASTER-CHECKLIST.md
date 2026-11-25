@@ -1,6 +1,6 @@
 # MASTER-CHECKLIST · sai-assets 展示站(assets.ouuut.com)
 
-> 来源:`skill://sai-long-project/references/website-launch-checklist.md` 的 10 组 59 项,按本项目实际裁剪(静态资产目录站 · Cloudflare Pages 直传 · 无后端 · 无账号体系)。
+> 来源:`skill://sai-project/references/website-launch-checklist.md` 的 10 组 59 项,按本项目实际裁剪(静态资产目录站 · Cloudflare Pages 直传 · 无后端 · 无账号体系)。
 > 阻断级:A1–A7 任一不过禁发布;B1/B2/C1/C2/E8/G3/H1–H4 与首发同批。
 > 打勾口径:证据写命令或路径,不写"看着对"。
 

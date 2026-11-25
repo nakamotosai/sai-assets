@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" data-theme="paper" data-palette="a" data-chapter="crime">
+<html lang="zh-CN" data-theme="paper" data-palette="a" data-chapter="weather">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,48 +7,163 @@
 <link rel="stylesheet" href="../css/type.css">
 <link rel="stylesheet" href="../css/all.css">
 <style>
-  *,*::before,*::after{box-sizing:border-box}
-  html,body{margin:0}
-  body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:var(--fs-body);line-height:var(--lh-cjk);-webkit-font-smoothing:antialiased}
-  .wrap{max-width:var(--maxw);margin:0 auto;padding:var(--pad)}
-  header{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--gap);padding:var(--sec-y) 0 calc(var(--gap));flex-wrap:wrap}
-  .eyebrow{font-size:var(--fs-eyebrow);letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
-  h1{font-family:var(--serif);font-size:var(--fs-page);line-height:1.1;margin:0;font-weight:400}
-  .lede{color:var(--muted);max-width:52ch;margin:12px 0 0}
-  .tools{display:flex;gap:10px;align-items:center}
-  button{font:inherit;color:var(--ink);background:var(--surface);border:0;border-radius:var(--btn-radius);padding:9px 14px;cursor:pointer}
-  button[aria-pressed="true"]{background:var(--accent);color:var(--bg)}
-  button.icon{width:44px;height:44px;padding:0;display:grid;place-items:center;background:transparent}
-  button.icon svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round}
-  .icon-moon{display:none}
-  [data-theme="charcoal"] .icon-sun,[data-theme="dark"] .icon-sun{display:none}
-  [data-theme="charcoal"] .icon-moon,[data-theme="dark"] .icon-moon{display:block}
-  :focus-visible{outline:2px solid var(--accent-ink);outline-offset:3px}
-  .swatches{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:calc(var(--gap)) 0}
-  .sw{padding:18px 16px;border-radius:var(--radius)}
-  .sw b{display:block;font-weight:600;font-size:var(--fs-small)}
-  .sw span{font-family:var(--mono);font-size:12px;opacity:.85}
-  .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:var(--gap);margin-bottom:var(--sec-y)}
-  .card{background:var(--surface);border-radius:var(--radius);padding:26px}
-  .card h2{font-size:var(--fs-h3);margin:0 0 8px;font-weight:600}
-  .card p{margin:0 0 14px;color:var(--muted)}
-  .cta{background:var(--accent);color:var(--bg);border-radius:var(--btn-radius);padding:11px 18px;border:0;font-weight:600}
-  a{color:var(--link);text-decoration:none;border-bottom:1px solid var(--accent-soft)}
-  .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--green);margin-right:8px;vertical-align:middle}
-  .danger{color:var(--danger-ink)}
-  .accentish{color:var(--accent-ink)}
-  .spec{color:var(--muted);font-size:var(--fs-small)}
-  .spec code{font-family:var(--mono);font-size:12px}
-  h1 .u{color:var(--accent-ink)}
+  :root,
+  [data-theme="paper"],
+  [data-theme="light"] {
+    --card: #FAF8F3;
+    --wire: rgba(26, 26, 22, 0.14);
+    --wire-soft: rgba(26, 26, 22, 0.06);
+    --wire-strong: rgba(26, 26, 22, 0.30);
+    --topbar-bg: rgba(245, 243, 237, 0.90);
+    --r: 2px;
+  }
+  [data-theme="charcoal"],
+  [data-theme="dark"] {
+    --card: #151512;
+    --wire: rgba(237, 235, 228, 0.18);
+    --wire-soft: rgba(237, 235, 228, 0.07);
+    --wire-strong: rgba(237, 235, 228, 0.38);
+    --topbar-bg: rgba(14, 14, 12, 0.90);
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background-color: var(--bg);
+    background-image:
+      linear-gradient(to right, var(--wire-soft) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--wire-soft) 1px, transparent 1px);
+    background-size: 48px 48px;
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 15.5px;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+    transition: background-color .22s ease, color .22s ease;
+  }
+  :focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+  .topbar {
+    position: sticky; top: 0; z-index: 10;
+    background: var(--topbar-bg);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--wire);
+  }
+  .topbar-in {
+    max-width: 1120px; margin: 0 auto; padding: 12px clamp(16px, 3vw, 32px);
+    display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  }
+  .brand {
+    display: inline-flex; align-items: center; gap: 10px;
+    font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--ink);
+  }
+  .brand-mark { width: 18px; height: 18px; color: var(--c-weather); flex: none; }
+  .brand-sub { color: var(--muted); border-left: 1px solid var(--wire); padding-left: 10px; }
+  .tools { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  button {
+    font-family: var(--mono); font-size: 12px; font-weight: 500;
+    color: var(--ink); background: var(--card);
+    border: 1px solid var(--wire); border-radius: var(--r);
+    padding: 7px 11px; cursor: pointer;
+    transition: background-color .16s ease, border-color .16s ease, color .16s ease;
+  }
+  button:hover { border-color: var(--wire-strong); background: var(--surface); }
+  button[aria-pressed="true"] {
+    background: var(--ink); color: var(--bg); border-color: var(--ink);
+    border-left: 3px solid var(--accent);
+  }
+  button.icon {
+    width: 44px; height: 44px; padding: 0; display: grid; place-items: center;
+    background: transparent; border: 0; color: var(--muted);
+  }
+  button.icon:hover { color: var(--ink); background: transparent; }
+  button.icon svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; }
+  .icon-moon { display: none; }
+  [data-theme="charcoal"] .icon-sun, [data-theme="dark"] .icon-sun { display: none; }
+  [data-theme="charcoal"] .icon-moon, [data-theme="dark"] .icon-moon { display: block; }
+
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 28px clamp(16px, 3vw, 32px) 36px; }
+  .hero {
+    display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, .9fr); gap: 18px;
+    padding: 22px 24px; margin-bottom: 20px;
+    background: var(--card); border: 1px solid var(--wire);
+    border-left: 3px solid var(--accent); border-radius: var(--r);
+  }
+  .eyebrow {
+    font-family: var(--mono); font-size: 11px; letter-spacing: .12em;
+    text-transform: uppercase; color: var(--accent-ink); margin: 0 0 8px;
+  }
+  h1 {
+    font-family: var(--serif); font-size: clamp(1.9rem, 3.2vw, 2.8rem);
+    line-height: 1.1; margin: 0; font-weight: 700; letter-spacing: -.015em;
+  }
+  h1 .u { color: var(--accent-ink); }
+  .lede { color: var(--muted); margin: 10px 0 0; font-size: 14.5px; }
+  .hero-stats {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
+    align-content: center;
+  }
+  .stat {
+    border: 1px solid var(--wire); border-radius: var(--r);
+    padding: 10px 12px; background: var(--surface);
+  }
+  .stat b { display: block; font-family: var(--mono); font-size: 17px; font-weight: 600; line-height: 1.2; letter-spacing: -.01em; }
+  .stat span { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+
+  .swatches {
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px;
+    margin-bottom: 20px;
+  }
+  .sw {
+    background: var(--card); border: 1px solid var(--wire);
+    border-top: 3px solid var(--sw); border-radius: var(--r);
+    padding: 12px 12px 11px;
+  }
+  .sw-chip { height: 22px; border-radius: 1px; background: var(--sw); margin-bottom: 10px; }
+  .sw b { display: block; font-size: 13px; font-weight: 600; color: var(--ink); }
+  .sw .hex { display: block; font-family: var(--mono); font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .sw .aa { display: block; font-family: var(--mono); font-size: 11px; color: var(--sw-ink, var(--accent-ink)); margin-top: 4px; }
+
+  .row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .card {
+    background: var(--card); border: 1px solid var(--wire);
+    border-top: 3px solid var(--accent); border-radius: var(--r); padding: 20px 22px;
+  }
+  .card h2 { font-family: var(--serif); font-size: 20px; font-weight: 700; margin: 0 0 8px; }
+  .card p { margin: 0 0 12px; color: var(--muted); font-size: 14px; }
+  .cta {
+    background: var(--ink); color: var(--bg); border: 1px solid var(--ink);
+    border-left: 3px solid var(--accent); border-radius: var(--r);
+    padding: 9px 15px; font-weight: 600;
+  }
+  .cta:hover { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+  a { color: var(--link); text-decoration: underline; text-underline-offset: 3px; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 1px; background: var(--green); margin-right: 6px; vertical-align: middle; }
+  .danger { color: var(--danger-ink); }
+  .accentish { color: var(--accent-ink); }
+  .spec { color: var(--muted); font-family: var(--mono); font-size: 12px; margin-top: 12px; margin-bottom: 0; }
+  .spec code { font-family: var(--mono); color: var(--ink); }
+
+  footer {
+    margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--wire);
+    display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    font-family: var(--mono); font-size: 11.5px; color: var(--muted);
+  }
+  @media (max-width: 860px) {
+    .hero, .row { grid-template-columns: 1fr; }
+    .swatches { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (max-width: 520px) {
+    .swatches { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <div>
-      <p class="eyebrow">theme pack · ouuut-editorial v1.0.0</p>
-      <h1>和色六景 <span class="u">纸白 / 炭黑</span></h1>
-      <p class="lede">深浅只翻中性色,强调色两模共用;六章各取一色,层级靠留白与字号,不靠线与阴影。</p>
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.4c-5.3 0-9.6 4.3-9.6 9.6s4.3 9.6 9.6 9.6 9.6-4.3 9.6-9.6S17.3 2.4 12 2.4Zm0 4.1a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11Z"/></svg>
+      <span>ouuut-editorial</span>
+      <span class="brand-sub">和色六景 · 纸白 / 炭黑</span>
     </div>
     <div class="tools">
       <button class="icon" id="theme-toggle" type="button" aria-label="切换深色模式">
@@ -60,40 +175,60 @@
       <button data-pal="c" aria-pressed="false" type="button">C 双色印刷</button>
       <button data-pal="d" aria-pressed="false" type="button">D 三色分类</button>
     </div>
-  </header>
+  </div>
+</header>
 
-  <section class="swatches" aria-label="六章颜色">
-    <div class="sw" style="background:var(--c-weather);color:var(--bg)"><b>青磁 · weather</b><span data-hex="--c-weather">#0C8B7A</span></div>
-    <div class="sw" style="background:var(--c-quake);color:var(--bg)"><b>山吹 · quake</b><span data-hex="--c-quake">#A77109</span></div>
-    <div class="sw" style="background:var(--c-crime);color:var(--bg)"><b>朱 · crime</b><span data-hex="--c-crime">#CD5545</span></div>
-    <div class="sw" style="background:var(--c-cabinet);color:var(--bg)"><b>藍 · cabinet</b><span data-hex="--c-cabinet">#3F7DCA</span></div>
-    <div class="sw" style="background:var(--c-housing);color:var(--bg)"><b>苔 · housing</b><span data-hex="--c-housing">#678618</span></div>
-    <div class="sw" style="background:var(--c-population);color:var(--bg)"><b>紫 · population</b><span data-hex="--c-population">#A165AE</span></div>
+<div class="wrap">
+  <section class="hero" id="overview">
+    <div>
+      <p class="eyebrow">theme pack · ouuut-editorial v1.0.1</p>
+      <h1>和色六景 <span class="u">纸白 / 炭黑</span></h1>
+      <p class="lede">深浅只翻中性底面，六景和色跨双模共用并收束至 Y ≈ 0.20；线框工坊 48px 建筑网线 + 2px 硬朗结构框 + 3px 章节色条。</p>
+    </div>
+    <div class="hero-stats">
+      <div class="stat"><b>#F5F3ED</b><span>PAPER · 纸白对比 15.7:1</span></div>
+      <div class="stat"><b>#0E0E0C</b><span>CHARCOAL · 炭黑对比 16.2:1</span></div>
+      <div class="stat"><b>6 Hues</b><span>Y 0.199–0.203 双模等权</span></div>
+      <div class="stat"><b>48px / 2px</b><span>WIREFRAME STUDIO</span></div>
+    </div>
   </section>
 
-  <div class="row">
+  <section class="swatches" id="palette" aria-label="六章颜色">
+    <div class="sw" style="--sw:var(--c-weather);--sw-ink:var(--accent-ink)"><div class="sw-chip"></div><b>青磁 · weather</b><span class="hex" data-hex="--c-weather">#0C8B7A</span><span class="aa">AA 小字自动调亮/压深</span></div>
+    <div class="sw" style="--sw:var(--c-quake)"><div class="sw-chip"></div><b>山吹 · quake</b><span class="hex" data-hex="--c-quake">#A77109</span><span class="aa">秩序 / 预警 / 刻度</span></div>
+    <div class="sw" style="--sw:var(--c-crime)"><div class="sw-chip"></div><b>朱 · crime</b><span class="hex" data-hex="--c-crime">#CD5545</span><span class="aa">警示 / 焦点 / 主题标</span></div>
+    <div class="sw" style="--sw:var(--c-cabinet)"><div class="sw-chip"></div><b>藍 · cabinet</b><span class="hex" data-hex="--c-cabinet">#3F7DCA</span><span class="aa">检索 / 连结 / 理性层</span></div>
+    <div class="sw" style="--sw:var(--c-housing)"><div class="sw-chip"></div><b>苔 · housing</b><span class="hex" data-hex="--c-housing">#678618</span><span class="aa">通过 / 生活 / 稳态</span></div>
+    <div class="sw" style="--sw:var(--c-population)"><div class="sw-chip"></div><b>紫 · population</b><span class="hex" data-hex="--c-population">#A165AE</span><span class="aa">人口 / 引擎 / 演化</span></div>
+  </section>
+
+  <section class="row" id="components">
     <article class="card">
-      <h2>卡面与正文</h2>
-      <p>这张卡没有边框也没有阴影:它靠 <code>--surface</code> 与留白从页面上浮起来。</p>
-      <p class="spec">小字彩色文本走 <span class="accentish">--accent-ink</span>,不用原色;纸白侧原色只有 3.8:1,不达 AA。</p>
-      <button class="cta" type="button">主按钮</button>
-      <p style="margin-top:16px"><a href="#">链接用同一色相的提亮档</a> · <span class="dot"></span>通过 <span class="danger">· 警示走朱色</span></p>
+      <h2>卡面、正文与 AA 小字规则</h2>
+      <p>全站共用 <code>1px solid var(--wire)</code> 建筑线框与 <code>3px</code> 章节和色边线。小字彩色文本统一走 <span class="accentish">--accent-ink</span>，避免纸白模式下原色对比度跌破 AA。</p>
+      <button class="cta" type="button">主动作 · 跟随章节提色</button>
+      <p class="spec" style="margin-top:14px"><a href="#overview">同色相提亮链接</a> · <span class="dot"></span>通过 <span class="danger">· 警示走朱色</span></p>
     </article>
 
     <article class="card">
-      <h2>章节提色</h2>
-      <p>同一套组件,换 <code>data-chapter</code> 就把该章颜色提为当页重点色:</p>
-      <p class="tools" style="flex-wrap:wrap">
-        <button data-chapter="weather" type="button">weather</button>
-        <button data-chapter="quake" type="button">quake</button>
-        <button data-chapter="crime" type="button">crime</button>
-        <button data-chapter="cabinet" type="button">cabinet</button>
-        <button data-chapter="housing" type="button">housing</button>
-        <button data-chapter="population" type="button">population</button>
-      </p>
-      <p class="spec">当前重点色:<code id="accent-readout">—</code></p>
+      <h2>章节提色 · 6 Hues × 4 Palettes</h2>
+      <p>同一套组件无需改任何 CSS，切换 <code>data-chapter</code> 即可把当页 3px 标识边与强调字切换为对应和色：</p>
+      <div class="tools">
+        <button data-chapter="weather" aria-pressed="true" type="button">weather</button>
+        <button data-chapter="quake" aria-pressed="false" type="button">quake</button>
+        <button data-chapter="crime" aria-pressed="false" type="button">crime</button>
+        <button data-chapter="cabinet" aria-pressed="false" type="button">cabinet</button>
+        <button data-chapter="housing" aria-pressed="false" type="button">housing</button>
+        <button data-chapter="population" aria-pressed="false" type="button">population</button>
+      </div>
+      <p class="spec">当前重点色：<code id="accent-readout">weather → #0C8B7A</code></p>
     </article>
-  </div>
+  </section>
+
+  <footer>
+    <span>ouuut-editorial · tokens + css/all.css + css/type.css</span>
+    <span><code id="theme-readout">theme=paper · palette=a</code></span>
+  </footer>
 </div>
 
 <script>
@@ -102,24 +237,29 @@
   var toggle = document.getElementById("theme-toggle");
   var saved = null;
   try { saved = localStorage.getItem(KEY); } catch (e) {}
-  var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-  if (saved) root.setAttribute("data-theme", saved);
-  function sync() {
+  if (saved === "paper" || saved === "charcoal") root.setAttribute("data-theme", saved);
+  function syncMeta() {
     var dark = root.getAttribute("data-theme") === "charcoal";
     toggle.setAttribute("aria-label", dark ? "切换到浅色模式" : "切换到深色模式");
     toggle.setAttribute("aria-pressed", String(dark));
+    var tr = document.getElementById("theme-readout");
+    if (tr) tr.textContent = "theme=" + (root.getAttribute("data-theme") || "paper") + " · palette=" + (root.getAttribute("data-palette") || "a");
   }
-  sync();
+  syncMeta();
   toggle.addEventListener("click", function () {
     var next = root.getAttribute("data-theme") === "charcoal" ? "paper" : "charcoal";
     root.setAttribute("data-theme", next);
     try { localStorage.setItem(KEY, next); } catch (e) {}
-    sync();
+    syncMeta();
   });
   function syncHex() {
     Array.prototype.forEach.call(document.querySelectorAll("[data-hex]"), function (el) {
       el.textContent = getComputedStyle(root).getPropertyValue(el.dataset.hex).trim();
     });
+    var ch = root.getAttribute("data-chapter") || "weather";
+    var v = getComputedStyle(root).getPropertyValue("--accent").trim();
+    document.getElementById("accent-readout").textContent = ch + " → " + v;
+    syncMeta();
   }
   syncHex();
   Array.prototype.forEach.call(document.querySelectorAll("[data-pal]"), function (b) {
@@ -134,8 +274,10 @@
   Array.prototype.forEach.call(document.querySelectorAll("[data-chapter]"), function (b) {
     b.addEventListener("click", function () {
       root.setAttribute("data-chapter", b.dataset.chapter);
-      var v = getComputedStyle(root).getPropertyValue("--accent").trim();
-      document.getElementById("accent-readout").textContent = b.dataset.chapter + " → " + v;
+      Array.prototype.forEach.call(document.querySelectorAll("[data-chapter]"), function (o) {
+        o.setAttribute("aria-pressed", String(o === b));
+      });
+      syncHex();
     });
   });
 }());

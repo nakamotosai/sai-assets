@@ -53,7 +53,7 @@ python scripts/harvest.py <id> --from <src> --kind fx --category web-fx \
 | 公开资产(唯一对外) | 本仓(GitHub) |
 | 素材 / 草稿(私有,本地) | 旧素材库(已降级;含未公开原子与待清理件,路径不入仓) |
 | 私有规则补充表 | `.private/banned.local.json`(gitignore) |
-| 设计规则(harness 级) | `skill://sai-frontend` §1(取用协议)、`skill://design-system`、`sai-frontend/references/` |
+| 设计规则(harness 级) | `skill://sai-web` §1(取用协议)、`skill://design-system`、`sai-frontend/references/` |
 | 消费记录 | 各项目 `design-lock.json.assets[]` |
 
 ## 2026-11-04 · 站点改版:首页从「文字索引 + 悬停浮层」→「列表栏 + 常驻预览框」探索器

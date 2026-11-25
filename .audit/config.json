@@ -27,8 +27,8 @@
     "source_glob": "packs/*/pack.json",
     "built": ".audit/site/assets/app.json",
     "id_key": "id",
-    "count_expected": 30,
-    "note": "30 个包;catalog.json 6698–6946B(≤8KB 承诺)、dist/assets/app.json 同源同数、首页索引行数 = 包数(verify() 构建期断言)",
+    "count_expected": 39,
+    "note": "39 个包;catalog.json 7566B ≤ 8192B、dist/assets/app.json 同源同数、首页索引行数 = 包数(verify() 构建期断言)",
     "media_roots": [
       "dist"
     ],
@@ -67,7 +67,7 @@
     "filter": ".filter[data-cat]",
     "peek": "#peek",
     "stage": "#stage",
-    "note": "索引行 = .row(30 条);筛选 = .filter(8 个类目 chip);悬停浮层 = #peek;详情舞台 = #stage"
+    "note": "索引行 = .row(39 条);筛选 = .filter 类目 chip;悬停浮层 = #peek;详情舞台 = #stage"
   },
   "audit_scope": [
     "W1",

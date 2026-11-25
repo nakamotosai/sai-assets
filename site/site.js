@@ -8,17 +8,46 @@
   /* ------------------------------------------------ 深浅主题 */
   const THEME_KEY = 'sai-assets-theme';
   const themeBtn = document.getElementById('theme-btn');
-  const systemDark = () => window.matchMedia('(prefers-color-scheme: dark)').matches;
-  const current = () => document.documentElement.dataset.theme || (systemDark() ? 'charcoal' : 'paper');
+  const themeMeta = document.getElementById('themeColorMeta');
+  const systemDark = () => window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const normTheme = (t) => (t === 'dark' || t === 'charcoal') ? 'dark' : ((t === 'light' || t === 'paper' || t === 'sage') ? 'light' : '');
+  const current = () => normTheme(document.documentElement.dataset.theme) || (systemDark() ? 'dark' : 'light');
   const applyTheme = (name, persist) => {
-    document.documentElement.dataset.theme = name;
-    if (themeBtn) themeBtn.setAttribute('aria-pressed', name === 'charcoal' ? 'true' : 'false');
+    const t = normTheme(name) || 'light';
+    document.documentElement.dataset.theme = t;
+    if (themeMeta) themeMeta.setAttribute('content', t === 'dark' ? '#0E0E0C' : '#F5F3ED');
+    if (themeBtn) {
+      const lbl = t === 'dark' ? '切换到浅色模式' : '切换到深色模式';
+      themeBtn.setAttribute('aria-pressed', t === 'dark' ? 'true' : 'false');
+      themeBtn.setAttribute('aria-label', lbl);
+      themeBtn.setAttribute('title', lbl);
+    }
     /* localStorage 在隐私模式/禁用存储时会抛错:主题仍生效,只是不记住 —— 预期内失败,故空 catch */
-    if (persist) { try { localStorage.setItem(THEME_KEY, name); } catch (e) { /* 预期:存储不可用 */ } }
+    if (persist) { try { localStorage.setItem(THEME_KEY, t); } catch (e) { /* 预期:存储不可用 */ } }
   };
   applyTheme(current(), false);
-  if (themeBtn) themeBtn.addEventListener('click', () => applyTheme(current() === 'charcoal' ? 'paper' : 'charcoal', true));
+  if (themeBtn) themeBtn.addEventListener('click', () => applyTheme(current() === 'dark' ? 'light' : 'dark', true));
 
+  /* ------------------------------------------------ 顶部阅读进度条 */
+  const progressBar = document.getElementById('scrollProgressBar');
+  if (progressBar) {
+    let barTick = false;
+    const updateBar = () => {
+      barTick = false;
+      const docEl = document.documentElement;
+      const max = Math.max(1, docEl.scrollHeight - window.innerHeight);
+      const pct = docEl.scrollHeight > window.innerHeight + 2
+        ? Math.min(1, Math.max(0, (window.scrollY || window.pageYOffset || 0) / max))
+        : 0;
+      progressBar.style.transform = 'scaleX(' + pct.toFixed(4) + ')';
+    };
+    const queueBar = () => {
+      if (!barTick) { barTick = true; (window.requestAnimationFrame || setTimeout)(updateBar, 16); }
+    };
+    window.addEventListener('scroll', queueBar, { passive: true });
+    window.addEventListener('resize', queueBar, { passive: true });
+    updateBar();
+  }
   /* ------------------------------------------------ 滚动入场(详情页/长文用) */
   const reveals = [...document.querySelectorAll('.reveal')];
   if (reveals.length && 'IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -113,11 +142,17 @@
     const previewSrc = (el) => (el.dataset.preview ? 'packs/' + el.dataset.id + '/' + el.dataset.preview : '');
 
     /* ---------- 选中:改标题 / 段 / iframe / URL,不动导航 ---------- */
+    const stageCol = document.querySelector('.stage-col');
     const select = (id, opts = {}) => {
       const el = byId.get(id) || items.find((x) => !x.hidden);
       if (!el) return;
       state.pack = el.dataset.id;
-      for (const it of items) it.setAttribute('aria-current', it === el ? 'true' : 'false');
+      for (const it of items) {
+        const on = it === el;
+        it.setAttribute('aria-current', on ? 'true' : 'false');
+        it.classList.toggle('on', on);
+      }
+      if (stageCol) stageCol.dataset.hue = el.dataset.hue || '1';
       h.no.textContent = el.querySelector('.pk-no')?.textContent || '';
       h.name.textContent = el.dataset.name || el.dataset.id;
       h.when.textContent = el.dataset.when || '';
@@ -128,18 +163,33 @@
       h.detail.href = 'p/' + el.dataset.id + '/';
       fillSections(el);
       const src = previewSrc(el);
-      urlEl.textContent = src || '（无预览页）';
+      const extUrl = el.dataset.previewUrl || '';
+      const pvEmpty = document.getElementById('pv-empty');
+      const pvMsg = document.getElementById('pv-empty-msg');
+      const pvLink = document.getElementById('pv-empty-link');
+      urlEl.textContent = src || extUrl || '（无预览页）';
       if (src) {
         openNew.href = src;
         openNew.hidden = false;
+        if (fit) fit.hidden = false;
         pv.hidden = false;
-        document.getElementById('pv-empty').hidden = true;
+        if (pvEmpty) pvEmpty.hidden = true;
         pv.src = src + (state.s ? '#' + state.s : '');
       } else {
-        openNew.hidden = true;
         pv.removeAttribute('src');
         pv.hidden = true;
-        document.getElementById('pv-empty').hidden = false;
+        if (fit) fit.hidden = true;
+        if (pvEmpty) pvEmpty.hidden = false;
+        if (extUrl) {
+          openNew.href = extUrl;
+          openNew.hidden = false;
+          if (pvMsg) pvMsg.textContent = '该项目为独立线上站点，可直接新窗口打开实时预览：';
+          if (pvLink) { pvLink.href = extUrl; pvLink.textContent = '打开 ' + extUrl.replace(/^https?:\/\//, '').replace(/\/$/, '') + ' ↗'; pvLink.hidden = false; }
+        } else {
+          openNew.hidden = true;
+          if (pvMsg) pvMsg.textContent = '这个包没有本地预览页 —— 完整内容见详情页（GitHub 索引）。';
+          if (pvLink) pvLink.hidden = true;
+        }
       }
       sizeStage();
       if (opts.url !== false) syncUrl();
@@ -229,6 +279,7 @@
       const el = byId.get(state.pack);
       if (!el || !dlg) return;
       const data = packData[state.pack] || { name: el.dataset.name, snips: [] };
+      dlg.dataset.hue = el.dataset.hue || '1';
       dlgName.textContent = data.name || el.dataset.name;
       dlgSnips.innerHTML = (data.snips || []).map(([label, code]) =>
         '<div class="snip"><div class="snip-head"><span>' + escapeHtml(label) + '</span>'
@@ -275,9 +326,10 @@
     widthBtns.forEach((x) => { const on = x.dataset.w === state.w; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false'); });
     const wantPack = q.get('pack');
     const seed = listEl.dataset.seed;
+    state.pack = (wantPack && byId.has(wantPack) ? wantPack : seed) || items[0]?.dataset.id;
     render();
     /* 首次进来也把三维状态写进 URL:刷新/分享/回退都不丢当前选择 */
-    select((wantPack && byId.has(wantPack) ? wantPack : seed) || items[0]?.dataset.id);
+    select(state.pack);
     sizeStage();
   }
 
@@ -339,16 +391,17 @@
     const esc = (s) => s.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
     const lang = (rel.split('.').pop() || '').toLowerCase();
     if (lang === 'md' || lang === 'html') return esc(text);
+    const useKw = ['js', 'json', 'py', 'ts'].includes(lang);
+    const plain = (s) => useKw ? esc(s).replace(KEYWORDS, '<span class="tk-k">$1</span>') : esc(s);
     let out = '', i = 0;
     const re = /(\/\*[\s\S]*?\*\/|\/\/[^\n]*)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|(\b\d+(?:\.\d+)?(?:px|rem|em|%|s|ms|hz)?\b)/g;
     let m;
     while ((m = re.exec(text)) !== null) {
-      out += esc(text.slice(i, m.index));
+      out += plain(text.slice(i, m.index));
       out += '<span class="' + (m[1] ? 'tk-c' : m[2] ? 'tk-s' : 'tk-n') + '">' + esc(m[0]) + '</span>';
       i = re.lastIndex;
     }
-    out += esc(text.slice(i));
-    if (['js', 'json', 'py', 'ts'].includes(lang)) out = out.replace(KEYWORDS, '<span class="tk-k">$1</span>');
+    out += plain(text.slice(i));
     return out;
   };
   const box = document.querySelector('.code-box');
