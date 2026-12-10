@@ -9,7 +9,7 @@
   packs/**                原样拷贝(iframe 预览的真实目标)
   downloads/<id>.zip      确定性 zip(固定 mtime,重复构建字节一致)
   assets/…                站点外壳 + 由 ouuut-editorial 包拷来的 token/排版层
-  catalog.json / app.json / sitemap.xml / robots.txt / llms.txt / _headers / 404.html
+  catalog.json / app.json / sitemap.xml / robots.txt / llms.txt / llms-full.txt / _headers / 404.html
 
 用法:python scripts/build_site.py [--out dist]
 """
@@ -27,6 +27,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSET_VER = ""        # build() 里按外壳文件内容算,写进 URL 的 ?v=,避免部署后用户拿旧 JS
+FAVICON_VER = ""      # favicon.svg 自身文件 sha256[:8],供 seogeo 图标哈希一致性校验
 PACKS = ROOT / "packs"
 SHELL = ROOT / "site"
 THUMBS = SHELL / "thumbs"          # 列表缩略图(离线截 + 入库,见 scripts/make_thumbs.mjs)
@@ -322,6 +323,7 @@ def head(title: str, desc: str, canonical: str, *, depth: int, jsonld: str = "",
          og_type: str = "website") -> str:
     up = "../" * depth
     v = f"?v={ASSET_VER}" if ASSET_VER else ""
+    fv = f"?v={FAVICON_VER}" if FAVICON_VER else ""
     return f"""<!doctype html>
 <html lang="zh-Hans" data-theme="light" data-wire="all">
 <head>
@@ -340,7 +342,7 @@ def head(title: str, desc: str, canonical: str, *, depth: int, jsonld: str = "",
 <meta property="og:site_name" content="sai-assets">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#F5F3ED" id="themeColorMeta">
-<link rel="icon" type="image/svg+xml" href="{up}assets/favicon.svg{v}">
+<link rel="icon" type="image/svg+xml" href="{up}assets/favicon.svg{fv}">
 <link rel="preload" href="{up}assets/fonts/geist-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="alternate" type="application/json" href="{up}catalog.json" title="catalog.json">
 <link rel="stylesheet" href="{up}assets/all.css{v}">
@@ -864,15 +866,66 @@ def write_meta(dist: Path, rows: list[dict], updated: str) -> None:
         "User-agent: ClaudeBot\nAllow: /\nUser-agent: PerplexityBot\nAllow: /\n\n"
         f"Sitemap: {SITE}/sitemap.xml\n"
         f"Llms-txt: {SITE}/llms.txt\n", encoding="utf-8", newline="\n")
+    ordered_rows = sorted(
+        rows,
+        key=lambda x: (CAT_ORDER.index(x["category"]) if x["category"] in CAT_ORDER else 99, x["id"]),
+    )
     lines = [f"# sai-assets", "",
              "> 可复用网页资产库:主题配色与字体、排版配方、网页动效、UI 组件、动效引擎与外部参考观测。",
              "> 一包 = 入口(SKILL.md)+ 产物(css/tokens/preview)+ 配对规则(docs/usage.md)+ 断言(scripts/assert_tokens.py)。",
-             f"> 机器目录:{SITE}/catalog.json · 站点清单:{SITE}/assets/app.json", "",
+             f"> 机器目录:{SITE}/catalog.json · 站点清单:{SITE}/assets/app.json · 完整索引:{SITE}/llms-full.txt", "",
              f"许可:各包 pack.json 的 license;外部包只做索引。源码:{GH}", "", "## 包"]
-    for r in sorted(rows, key=lambda x: (CAT_ORDER.index(x["category"]) if x["category"] in CAT_ORDER else 99, x["id"])):
+    for r in ordered_rows:
         lines.append(f"- [{r['id']}]({SITE}/p/{r['id']}/) v{r['version']} · {CAT_CHIP.get(r['category'], r['category'])}: "
                      + (r["one_liner"] or r["when"]).strip())
     (dist / "llms.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    full_lines = [
+        "# sai-assets · 完整资产手册 (llms-full.txt)",
+        "",
+        "> 可复用网页资产库:主题配色与字体、排版配方、网页动效、UI 组件、动效引擎与外部参考观测。",
+        "> 一包 = 入口(SKILL.md)+ 产物(css/tokens/src/preview)+ 配对规则(docs/usage.md)+ 断言(scripts/assert_tokens.py)+ 归属(pack.json)。",
+        f"> 站点:{SITE}/ · 精简索引:{SITE}/llms.txt · 机器目录:{SITE}/catalog.json · 站点清单:{SITE}/assets/app.json · 源码:{GH}",
+        "",
+        "## 通用安装与取用指引",
+        "",
+        "1. 在线预览与筛选: 打开 https://assets.ouuut.com 浏览实时预览、切换桌面/平板/手机视口并复制取用片段。",
+        f"2. 克隆与检索: `git clone --depth 1 {GH}.git`，先读 `catalog.json` (≤8KB)，再按需阅读 `packs/<id>/SKILL.md` 与 `docs/usage.md`。",
+        "3. 拷贝式落地(零运行时依赖): `python scripts/apply.py <id> --to <目标项目目录>`，并在消费项目的 `design-lock.json` 中记录 `assets[]` 版本。",
+        "4. 单文件直引 / 整包下载: 使用各包下方提供的 jsDelivr CDN 链接、GitHub raw 直链或确定性 zip 包 (`https://assets.ouuut.com/downloads/<id>.zip`)。",
+        "",
+        f"## 全部资产包详情 ({len(ordered_rows)} 包)",
+        "",
+    ]
+    for r in ordered_rows:
+        cat_label = CAT_TITLE.get(r["category"], r["category"])
+        mode_label = MODE_LABEL.get(r["modes"], "通用")
+        tags_str = ", ".join(r["tags"]) if r["tags"] else "—"
+        summary = (r["one_liner"] or r["when"] or "—").strip()
+        when_str = (r["when"] or summary).strip()
+        not_for_str = (r["not_for"] or "—").strip()
+        full_lines.extend([
+            f"### {r['title']} (`{r['id']}` · v{r['version']})",
+            "",
+            f"- 详情页: {SITE}/p/{r['id']}/",
+            f"- 类目: {cat_label} (`{r['category']}`) · 模式: {mode_label} · 许可: {r['license']} · 规模: {r['files_n']} 文件 / {r['kb']} KB",
+            f"- 标签: {tags_str}",
+            f"- 简介: {summary}",
+            f"- 适用范围 (When to use): {when_str}",
+            f"- 不适用场景 (Not for): {not_for_str}",
+        ])
+        if r["preview"]:
+            full_lines.append(f"- 在线预览: {SITE}/packs/{r['id']}/{r['preview']}")
+        elif r.get("preview_url"):
+            full_lines.append(f"- 外部预览: {r['preview_url']}")
+        if r["demos"]:
+            demo_links = ", ".join(f"[{d['label']}]({SITE}/p/{r['id']}/demo/{d['slug']}/)" for d in r["demos"])
+            full_lines.append(f"- 子 Demo ({len(r['demos'])}): {demo_links}")
+        full_lines.append("- 安装指引:")
+        for label, code in snip_list(r):
+            full_lines.append(f"  - {label}: `{code}`")
+        full_lines.append("")
+    (dist / "llms-full.txt").write_text("\n".join(full_lines).rstrip() + "\n", encoding="utf-8")
     (dist / "BingSiteAuth.xml").write_text(
         '<?xml version="1.0"?>\n'
         "<users>\n"
@@ -977,6 +1030,8 @@ def verify(out: Path, rows: list[dict]) -> None:
         bad.append("robots.txt 缺 Llms-txt 声明")
     if not (out / "llms.txt").is_file() or not (out / "llms.txt").read_text(encoding="utf-8").strip():
         bad.append("缺 llms.txt")
+    if not (out / "llms-full.txt").is_file() or not (out / "llms-full.txt").read_text(encoding="utf-8").strip():
+        bad.append("缺 llms-full.txt")
     bing_file = out / "BingSiteAuth.xml"
     if not bing_file.is_file() or f"<user>{BING_SITE_AUTH}</user>" not in bing_file.read_text(encoding="utf-8"):
         bad.append("缺 BingSiteAuth.xml 或验证串不匹配")
@@ -989,7 +1044,7 @@ def verify(out: Path, rows: list[dict]) -> None:
 
 
 def build(out: Path) -> None:
-    global ASSET_VER
+    global ASSET_VER, FAVICON_VER
     updated = stamp()
     rows = load_packs()
     if not rows:
@@ -1021,6 +1076,7 @@ def build(out: Path) -> None:
     for name in ("site.css", "site.js", "all.css", "type.css", "favicon.svg"):
         h.update((out / "assets" / name).read_bytes())
     ASSET_VER = h.hexdigest()[:8]
+    FAVICON_VER = hashlib.sha256((out / "assets" / "favicon.svg").read_bytes()).hexdigest()[:8]
     shutil.copy2(ROOT / "catalog.json", out / "catalog.json")
 
     write_page(out / "index.html", render_home(rows, updated))
