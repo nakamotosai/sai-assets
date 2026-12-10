@@ -36,6 +36,8 @@ RAW = f"https://raw.githubusercontent.com/{REPO}/main/"
 CDN = f"https://cdn.jsdelivr.net/gh/{REPO}@pack"
 CDN_MAIN = f"https://cdn.jsdelivr.net/gh/{REPO}@main"  # 未打 tag 的包跟随 main
 GH = f"https://github.com/{REPO}"
+BING_SITE_AUTH = "EBD908FD19830478E2AEF72586972E86"
+INDEXNOW_KEY = "e5a2c7d9f6b81345a729e103c5d7f91b"
 
 CAT_ORDER = ["themes", "sites", "fonts", "web-fx", "web-ui", "fx-engines", "references", "video-motion"]
 CAT_TITLE = {
@@ -860,7 +862,8 @@ def write_meta(dist: Path, rows: list[dict], updated: str) -> None:
         "User-agent: *\nAllow: /\n\n"
         "User-agent: OAI-SearchBot\nAllow: /\nUser-agent: GPTBot\nAllow: /\n"
         "User-agent: ClaudeBot\nAllow: /\nUser-agent: PerplexityBot\nAllow: /\n\n"
-        f"Sitemap: {SITE}/sitemap.xml\n", encoding="utf-8")
+        f"Sitemap: {SITE}/sitemap.xml\n"
+        f"Llms-txt: {SITE}/llms.txt\n", encoding="utf-8", newline="\n")
     lines = [f"# sai-assets", "",
              "> 可复用网页资产库:主题配色与字体、排版配方、网页动效、UI 组件、动效引擎与外部参考观测。",
              "> 一包 = 入口(SKILL.md)+ 产物(css/tokens/preview)+ 配对规则(docs/usage.md)+ 断言(scripts/assert_tokens.py)。",
@@ -870,6 +873,12 @@ def write_meta(dist: Path, rows: list[dict], updated: str) -> None:
         lines.append(f"- [{r['id']}]({SITE}/p/{r['id']}/) v{r['version']} · {CAT_CHIP.get(r['category'], r['category'])}: "
                      + (r["one_liner"] or r["when"]).strip())
     (dist / "llms.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (dist / "BingSiteAuth.xml").write_text(
+        '<?xml version="1.0"?>\n'
+        "<users>\n"
+        f"\t<user>{BING_SITE_AUTH}</user>\n"
+        "</users>\n", encoding="utf-8", newline="\n")
+    (dist / f"{INDEXNOW_KEY}.txt").write_text(INDEXNOW_KEY, encoding="utf-8", newline="\n")
     (dist / "_headers").write_text(
         "/*\n"
         "  X-Content-Type-Options: nosniff\n"
@@ -963,6 +972,17 @@ def verify(out: Path, rows: list[dict]) -> None:
     want = 2 + len(rows) + sum(len(r["demos"]) for r in rows) - 1
     if n_url != want:
         bad.append(f"sitemap url {n_url} != 预期 {want}")
+    robots = (out / "robots.txt").read_text(encoding="utf-8")
+    if f"Llms-txt: {SITE}/llms.txt" not in robots:
+        bad.append("robots.txt 缺 Llms-txt 声明")
+    if not (out / "llms.txt").is_file() or not (out / "llms.txt").read_text(encoding="utf-8").strip():
+        bad.append("缺 llms.txt")
+    bing_file = out / "BingSiteAuth.xml"
+    if not bing_file.is_file() or f"<user>{BING_SITE_AUTH}</user>" not in bing_file.read_text(encoding="utf-8"):
+        bad.append("缺 BingSiteAuth.xml 或验证串不匹配")
+    idx_file = out / f"{INDEXNOW_KEY}.txt"
+    if not idx_file.is_file() or idx_file.read_text(encoding="utf-8").strip() != INDEXNOW_KEY:
+        bad.append("缺 IndexNow 密钥文件或内容不匹配")
     if bad:
         raise SystemExit("FAIL verify: " + "; ".join(bad))
     print(f"PASS verify: {len(rows)} 包 · 详情页/预览/zip/子 demo/sitemap 全对 · 零外部子资源")
